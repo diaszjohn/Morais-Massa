@@ -467,3 +467,61 @@ if (heroFloats.length && !window.matchMedia('(prefers-reduced-motion: reduce)').
     });
   }, { passive: true });
 }
+// Tela de loading — some quando tudo carregar
+const pudimLoader = document.getElementById("pudim-loader");
+
+function mostrarLoading() {
+  if (pudimLoader) pudimLoader.classList.remove("is-done");
+}
+
+function esconderLoading() {
+  if (pudimLoader) pudimLoader.classList.add("is-done");
+}
+
+window.addEventListener("load", () => {
+  setTimeout(esconderLoading, 450);
+});
+// ================= LOADER (COLHER NO PUDIM) + PARALLAX DA HERO =================
+window.addEventListener("DOMContentLoaded", function () {
+  var pudimLoader = document.getElementById("pudim-loader");
+
+  window.mostrarLoading = function () {
+    if (pudimLoader) pudimLoader.classList.remove("is-done");
+  };
+
+  window.esconderLoading = function () {
+    if (pudimLoader) pudimLoader.classList.add("is-done");
+  };
+
+  if (document.readyState === "complete") {
+    setTimeout(window.esconderLoading, 400);
+  } else {
+    window.addEventListener("load", function () {
+      setTimeout(window.esconderLoading, 450);
+    });
+  }
+
+  // Fallback de segurança: nunca deixa a tela travada no loading
+  setTimeout(window.esconderLoading, 2500);
+
+  // Parallax sutil nos PNGs da Hero ao rolar
+  var heroFloats = document.querySelectorAll(".hero-float");
+  if (
+    heroFloats.length &&
+    window.matchMedia &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    window.addEventListener(
+      "scroll",
+      function () {
+        var y = window.scrollY;
+        if (y > 900) return;
+        heroFloats.forEach(function (el, i) {
+          var speed = (i + 1) * 0.08;
+          el.style.marginTop = -(y * speed) + "px";
+        });
+      },
+      { passive: true }
+    );
+  }
+});

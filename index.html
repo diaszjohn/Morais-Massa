@@ -34,7 +34,7 @@
     rel="stylesheet"
   />
 
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=2" />
 
   <!-- Preload dos 3 PNGs da Hero para carregamento imediato -->
   <link rel="preload" as="image" href="img/hero-pudim-top.png" />
@@ -43,23 +43,20 @@
 </head>
 <body>
   <!-- TELA DE LOADING — COLHER NO PUDIM -->
-<div id="pudim-loader" class="pudim-loader" aria-hidden="true">
-  <svg class="loader-svg" viewBox="0 0 180 120" fill="none">
-    <!-- Prato -->
-    <ellipse cx="90" cy="96" rx="68" ry="11" stroke="rgba(217,155,82,0.3)" stroke-width="1.5" />
-    <!-- Corpo do pudim -->
-    <path d="M44 92 L50 50 Q90 38 130 50 L136 92 Q90 104 44 92 Z" fill="#1b140f" stroke="#d99b52" stroke-width="1.8" stroke-linejoin="round" />
-    <!-- Calda escura brilhante -->
-    <path d="M50 50 Q90 38 130 50 Q124 62 114 58 Q106 72 98 60 Q88 68 78 58 Q66 64 58 56 Z" fill="#8f581d" stroke="#ecc184" stroke-width="1.1" />
-    <!-- Grupo animado: colher + pedaço do pudim -->
-    <g class="loader-spoon-group">
-      <path class="loader-bite" d="M88 46 L112 50 L108 70 L86 66 Z" fill="#2a1f17" stroke="#ecc184" stroke-width="1.2" stroke-linejoin="round" />
-      <line x1="106" y1="62" x2="162" y2="12" stroke="#ecc184" stroke-width="3" stroke-linecap="round" />
-      <ellipse cx="98" cy="68" rx="14" ry="7" transform="rotate(-38 98 68)" fill="#d99b52" stroke="#140d07" stroke-width="1.2" />
-    </g>
-  </svg>
-  <span class="loader-text">Preparando a calda…</span>
-</div>
+  <div id="pudim-loader" class="pudim-loader" aria-hidden="true">
+    <svg class="loader-svg" viewBox="0 0 180 120" fill="none">
+      <ellipse cx="90" cy="96" rx="68" ry="11" stroke="rgba(217,155,82,0.3)" stroke-width="1.5" />
+      <path d="M44 92 L50 50 Q90 38 130 50 L136 92 Q90 104 44 92 Z" fill="#1b140f" stroke="#d99b52" stroke-width="1.8" stroke-linejoin="round" />
+      <path d="M50 50 Q90 38 130 50 Q124 62 114 58 Q106 72 98 60 Q88 68 78 58 Q66 64 58 56 Z" fill="#8f581d" stroke="#ecc184" stroke-width="1.1" />
+      <g class="loader-spoon-group">
+        <path class="loader-bite" d="M88 46 L112 50 L108 70 L86 66 Z" fill="#2a1f17" stroke="#ecc184" stroke-width="1.2" stroke-linejoin="round" />
+        <line x1="106" y1="62" x2="162" y2="12" stroke="#ecc184" stroke-width="3" stroke-linecap="round" />
+        <ellipse cx="98" cy="68" rx="14" ry="7" transform="rotate(-38 98 68)" fill="#d99b52" stroke="#140d07" stroke-width="1.2" />
+      </g>
+    </svg>
+    <span class="loader-text">Preparando a calda…</span>
+  </div>
+
   <!-- TOPBAR -->
   <header class="topbar">
     <div class="container topbar-inner">

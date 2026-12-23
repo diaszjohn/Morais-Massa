@@ -35,6 +35,11 @@
   />
 
   <link rel="stylesheet" href="css/style.css" />
+
+  <!-- Preload dos 3 PNGs da Hero para carregamento imediato -->
+  <link rel="preload" as="image" href="img/hero-pudim-top.png" />
+  <link rel="preload" as="image" href="img/hero-cheesecake-morango-top.png" />
+  <link rel="preload" as="image" href="img/hero-cheesecake-chocolate-top.png" />
 </head>
 <body>
   <!-- TOPBAR -->
@@ -81,9 +86,30 @@
       </div>
 
       <!-- PNGs vistos de cima (somente na tela inicial) -->
-      <img src="img/hero-pudim-top.png" alt="" class="hero-float hero-float--left" aria-hidden="true" />
-      <img src="img/hero-cheesecake-morango-top.png" alt="" class="hero-float hero-float--right" aria-hidden="true" />
-      <img src="img/hero-cheesecake-chocolate-top.png" alt="" class="hero-float hero-float--bottom" aria-hidden="true" />
+      <img
+        src="img/hero-pudim-top.png"
+        alt=""
+        class="hero-float hero-float--left"
+        fetchpriority="high"
+        decoding="sync"
+        aria-hidden="true"
+      />
+      <img
+        src="img/hero-cheesecake-morango-top.png"
+        alt=""
+        class="hero-float hero-float--right"
+        fetchpriority="high"
+        decoding="sync"
+        aria-hidden="true"
+      />
+      <img
+        src="img/hero-cheesecake-chocolate-top.png"
+        alt=""
+        class="hero-float hero-float--bottom"
+        fetchpriority="high"
+        decoding="sync"
+        aria-hidden="true"
+      />
     </div>
   </section>
 

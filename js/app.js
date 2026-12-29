@@ -1,423 +1,374 @@
 /* ==========================================================================
-   CONTROLADOR DE INTERFACE (DOM) E EVENTOS — MORAIS & MASSA TORTERIA
+   INTERFACE E EVENTOS — MORAIS & MASSA TORTERIA
    ========================================================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
-  const statusBadge = document.getElementById("store-status-badge");
-  const statusText = document.getElementById("store-status-text");
+  const $ = (id) => document.getElementById(id);
+  const all = (sel) => document.querySelectorAll(sel);
 
-  const gridProntaEntrega = document.getElementById("grid-pronta-entrega");
-  const gridEncomenda = document.getElementById("grid-encomenda");
-  const sectionProntaEntrega = document.getElementById("section-pronta-entrega");
-  const sectionEncomenda = document.getElementById("section-encomenda");
-  const filterTabs = document.querySelectorAll(".filter-tab");
+  const drawer = $("cart-drawer");
+  const overlay = $("cart-overlay");
+  const form = $("checkout-form");
+  const cidadeSelect = $("entrega-cidade");
+  const outraCidadeInput = $("entrega-outra-cidade");
+  const trocoInput = $("troco-valor");
+  const dataOutro = $("data-outro");
+  const camposCliente = ["cliente-nome", "entrega-rua", "entrega-numero", "entrega-bairro", "entrega-referencia"];
 
-  const headerCartBtn = document.getElementById("header-cart-btn");
-  const headerCartCount = document.getElementById("header-cart-count");
-  const floatingCartBar = document.getElementById("floating-cart-bar");
-  const floatingCartCount = document.getElementById("floating-cart-count");
-  const floatingCartTotal = document.getElementById("floating-cart-total");
-  const openCartBarBtn = document.getElementById("open-cart-bar-btn");
-
-  const cartOverlay = document.getElementById("cart-overlay");
-  const cartDrawer = document.getElementById("cart-drawer");
-  const closeCartBtn = document.getElementById("close-cart-btn");
-  const emptyContinueBtn = document.getElementById("empty-continue-btn");
-  const clearCartBtn = document.getElementById("clear-cart-btn");
-
-  const cartEmptyState = document.getElementById("cart-empty-state");
-  const cartFilledState = document.getElementById("cart-filled-state");
-  const cartItemsList = document.getElementById("cart-items-list");
-  const encomendaWarningBox = document.getElementById("encomenda-warning-box");
-
-  const checkoutForm = document.getElementById("checkout-form");
-  const entregaCidadeSelect = document.getElementById("entrega-cidade");
-  const outraCidadeGroup = document.getElementById("outra-cidade-group");
-  const outraCidadeInput = document.getElementById("entrega-outra-cidade");
-
-  const paymentRadios = document.querySelectorAll('input[name="formaPagamento"]');
-  const trocoSection = document.getElementById("troco-section");
-  const trocoRadios = document.querySelectorAll('input[name="precisaTroco"]');
-  const trocoValorGroup = document.getElementById("troco-valor-group");
-  const trocoValorInput = document.getElementById("troco-valor");
-
-  const summarySubtotal = document.getElementById("summary-subtotal");
-  const summaryFrete = document.getElementById("summary-frete");
-  const summaryTotal = document.getElementById("summary-total");
-
-  const toastEl = document.getElementById("toast");
+  let aberta = null;
+  let passo = 1;
+  let dataEncomenda = "";
+  let diaEscolhido = "";
   let toastTimeout = null;
+  let focoAnterior = null;
 
   Carrinho.carregar();
+  restaurarCliente();
   atualizarStatusLoja();
-  renderizarCardapio();
-  atualizarInterfaceSacola();
+  setInterval(atualizarStatusLoja, 30000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) atualizarStatusLoja();
+  });
 
   function atualizarStatusLoja() {
     const status = Regras.verificarStatusLoja();
-    if (statusText) statusText.textContent = status.texto.replace("•", "·");
-    if (statusBadge) {
-      statusBadge.classList.toggle("closed", !status.aberta);
-    }
+    if (status.aberta === aberta) return; // só redesenha quando abre ou fecha
+    aberta = status.aberta;
+    $("store-status-text").textContent = status.texto;
+    $("store-status-badge").classList.toggle("closed", !aberta);
+    $("closed-banner").classList.toggle("hidden", aberta);
+    $("closed-cart").classList.toggle("hidden", aberta);
+    renderizarCardapio();
+    atualizarSacola();
   }
 
   function mostrarToast(mensagem) {
-    if (!toastEl) return;
-    toastEl.textContent = mensagem;
-    toastEl.classList.add("show");
+    const toast = $("toast");
+    // dentro da sacola o aviso precisa continuar visível
+    toast.textContent = mensagem;
+    toast.classList.add("show");
     clearTimeout(toastTimeout);
-    toastTimeout = setTimeout(() => {
-      toastEl.classList.remove("show");
-    }, 2200);
+    toastTimeout = setTimeout(() => toast.classList.remove("show"), 2600);
   }
 
-  function pulsarContadorSacola() {
-    if (!headerCartCount) return;
-    headerCartCount.classList.remove("bump");
-    void headerCartCount.offsetWidth;
-    headerCartCount.classList.add("bump");
-    setTimeout(() => headerCartCount.classList.remove("bump"), 180);
-  }
-
-  function criarAcaoHtml(produtoId, qtdNoCarrinho) {
-    if (qtdNoCarrinho > 0) {
-      return `
-        <div class="qty-control-inline" aria-label="Controle de quantidade">
-          <button type="button" class="qty-btn" data-action="dec" data-id="${produtoId}" aria-label="Diminuir">−</button>
-          <span class="qty-value tabular">${qtdNoCarrinho}</span>
-          <button type="button" class="qty-btn" data-action="inc" data-id="${produtoId}" aria-label="Aumentar">+</button>
-        </div>
-      `;
-    }
+  function controleQtd(id, nome, qtd) {
     return `
-      <button type="button" class="btn-gold" data-action="add" data-id="${produtoId}">
-        + Adicionar
-      </button>
-    `;
+      <div class="qty-control-inline">
+        <button type="button" class="qty-btn" data-action="dec" data-id="${id}" aria-label="Tirar um: ${nome}">−</button>
+        <span class="qty-value tabular">${qtd}</span>
+        <button type="button" class="qty-btn" data-action="inc" data-id="${id}" aria-label="Pôr mais um: ${nome}" ${aberta ? "" : "disabled"}>+</button>
+      </div>`;
   }
 
-  function criarCardProduto(produto) {
-    const qtdNoCarrinho = Carrinho.obterQuantidadeItem(produto.id);
-
-    return `
-      <div class="product-image-wrap">
-        <img
-          src="${produto.imagem}"
-          alt="${produto.nome}"
-          class="product-image"
-          onerror="tentarProximoCaminhoImagem(this)"
-          loading="lazy"
-        />
-      </div>
-      <div class="product-body">
-        <span class="product-meta-line">${produto.badge}</span>
-        <h3 class="product-title">${produto.nome}</h3>
-        <p class="product-desc">${produto.descricao}</p>
-        <div class="product-footer">
-          <div class="product-price-wrap">
-            <span class="product-unit">${produto.unidade}</span>
-            <strong class="product-price tabular">${Regras.formatarMoeda(produto.preco)}</strong>
-          </div>
-          <div class="product-action-container">
-            ${criarAcaoHtml(produto.id, qtdNoCarrinho)}
-          </div>
-        </div>
-      </div>
-    `;
+  function acaoHtml(p) {
+    const qtd = Carrinho.obterQuantidadeItem(p.id);
+    if (qtd > 0) return controleQtd(p.id, p.nome, qtd);
+    if (!aberta) return "";
+    return `<button type="button" class="add-btn" data-action="add" data-id="${p.id}" aria-label="Adicionar ${p.nome}">+</button>`;
   }
 
   function renderizarCardapio() {
-    if (!gridProntaEntrega || !gridEncomenda) return;
-
-    const prontaEntrega = PRODUTOS.filter((p) => p.categoria === "pronta-entrega");
-    const encomenda = PRODUTOS.filter((p) => p.categoria === "encomenda");
-
-    if (gridProntaEntrega.children.length === 0 && gridEncomenda.children.length === 0) {
-      gridProntaEntrega.innerHTML = prontaEntrega
-        .map((p) => `<article class="product-card" data-product-id="${p.id}">${criarCardProduto(p)}</article>`)
+    all("[data-grid]").forEach((grid) => {
+      grid.innerHTML = PRODUTOS.filter((p) => p.secao === grid.dataset.grid)
+        .map((p) => `
+          <article class="product-card">
+            <div class="product-image-wrap">
+              <img src="${p.imagem}" alt="${p.nome}" class="product-image" width="600" height="800" />
+            </div>
+            <div class="product-body">
+              <h3 class="product-title">${p.nomeCurto}</h3>
+              <p class="product-desc">${p.descricao}</p>
+              <div class="product-footer">
+                <strong class="product-price tabular">${Regras.formatarMoeda(p.preco)}</strong>
+                ${acaoHtml(p)}
+              </div>
+            </div>
+          </article>`)
         .join("");
-      gridEncomenda.innerHTML = encomenda
-        .map((p) => `<article class="product-card" data-product-id="${p.id}">${criarCardProduto(p)}</article>`)
-        .join("");
-    } else {
-      PRODUTOS.forEach((produto) => {
-        const card = document.querySelector(`[data-product-id="${produto.id}"]`);
-        if (!card) return;
-        const actionContainer = card.querySelector(".product-action-container");
-        if (!actionContainer) return;
-
-        const qtdNoCarrinho = Carrinho.obterQuantidadeItem(produto.id);
-        actionContainer.innerHTML = criarAcaoHtml(produto.id, qtdNoCarrinho);
-      });
-    }
+    });
   }
 
-  function atualizarInterfaceSacola() {
-    const totalItens = Carrinho.obterTotalItens();
-    const subtotal = Carrinho.obterSubtotal();
+  function subtotalEncomenda() {
+    return Carrinho.itens
+      .filter((i) => i.categoria === "encomenda")
+      .reduce((acc, i) => acc + i.preco * i.qtd, 0);
+  }
 
-    if (headerCartCount) headerCartCount.textContent = totalItens;
-    if (floatingCartCount) {
-      floatingCartCount.textContent =
-        totalItens === 1 ? "1 item na sacola" : `${totalItens} itens na sacola`;
-    }
-    if (floatingCartTotal) floatingCartTotal.textContent = Regras.formatarMoeda(subtotal);
+  function resumoAtual() {
+    return Regras.calcularResumo(Carrinho.obterSubtotal(), cidadeSelect.value, subtotalEncomenda());
+  }
 
-    if (totalItens > 0) {
-      if (floatingCartBar) floatingCartBar.classList.remove("hidden");
-      if (cartEmptyState) cartEmptyState.classList.add("hidden");
-      if (cartFilledState) cartFilledState.classList.remove("hidden");
-    } else {
-      if (floatingCartBar) floatingCartBar.classList.add("hidden");
-      if (cartEmptyState) cartEmptyState.classList.remove("hidden");
-      if (cartFilledState) cartFilledState.classList.add("hidden");
-    }
+  function atualizarDatas() {
+    const hoje = Regras.agoraNaLoja().data;
+    const amanha = Regras.somarDias(hoje, 1);
+    all(".date-btn").forEach((btn) => {
+      const dia = btn.dataset.day;
+      if (dia !== "outro") {
+        const iso = Regras.somarDias(hoje, Number(dia));
+        const texto = Regras.formatarData(iso);
+        btn.textContent = dia === "1" ? `Amanhã ${texto}` : texto;
+        btn.dataset.iso = iso;
+      }
+      btn.setAttribute("aria-pressed", String(dia === diaEscolhido));
+    });
+    dataOutro.min = amanha;
+    dataOutro.classList.toggle("hidden", diaEscolhido !== "outro");
+    if (dataEncomenda && dataEncomenda < amanha) dataEncomenda = "";
+  }
 
-    if (cartItemsList) {
-      cartItemsList.innerHTML = Carrinho.itens
-        .map(
-          (item) => `
-          <div class="cart-item">
-            <div class="cart-item-info">
-              <div class="cart-item-name">${item.nome}</div>
-              <div class="cart-item-tag">${
-                item.categoria === "encomenda"
-                  ? "Sob encomenda (1 dia)"
-                  : "Pronta-entrega"
-              }</div>
-              <div class="cart-item-price tabular">${Regras.formatarMoeda(
-                item.preco * item.qtd
-              )}</div>
-            </div>
-            <div class="qty-control-inline">
-              <button type="button" class="qty-btn" data-action="dec" data-id="${item.id}" aria-label="Diminuir">−</button>
-              <span class="qty-value tabular">${item.qtd}</span>
-              <button type="button" class="qty-btn" data-action="inc" data-id="${item.id}" aria-label="Aumentar">+</button>
-            </div>
+  function atualizarSacola() {
+    const total = Carrinho.obterTotalItens();
+    const temEncomenda = Carrinho.contemEncomenda();
+
+    $("header-cart-count").textContent = total;
+    $("floating-cart-count").textContent = total === 1 ? "1 item" : `${total} itens`;
+    $("floating-cart-total").textContent = Regras.formatarMoeda(Carrinho.obterSubtotal());
+    $("floating-cart-bar").classList.toggle("hidden", total === 0);
+    document.body.classList.toggle("has-cart", total > 0);
+    $("cart-empty-state").classList.toggle("hidden", total > 0);
+    $("cart-filled-state").classList.toggle("hidden", total === 0);
+    if (total === 0) passo = 1;
+
+    $("cart-items-list").innerHTML = Carrinho.itens
+      .map((item) => `
+        <div class="cart-item">
+          <div class="cart-item-info">
+            <div class="cart-item-name">${item.nome}</div>
+            <div class="cart-item-price tabular">${Regras.formatarMoeda(item.preco * item.qtd)}</div>
           </div>
-        `
-        )
-        .join("");
-    }
+          ${controleQtd(item.id, item.nome, item.qtd)}
+        </div>`)
+      .join("");
 
-    if (encomendaWarningBox) {
-      encomendaWarningBox.classList.toggle("hidden", !Carrinho.contemEncomenda());
-    }
+    $("date-box").classList.toggle("hidden", !temEncomenda);
+    if (temEncomenda) atualizarDatas();
 
-    atualizarResumoValores();
+    $("step-items").classList.toggle("hidden", passo !== 1);
+    $("step-delivery").classList.toggle("hidden", passo !== 2);
+    $("send-area").classList.toggle("hidden", passo !== 2);
+    $("next-btn").classList.toggle("hidden", passo !== 1);
+    $("next-btn").disabled = !aberta;
+    $("send-btn").disabled = !aberta;
+
+    $("payment-title").textContent = temEncomenda ? "Como paga o restante?" : "Forma de pagamento";
+    $("sinal-note").classList.toggle("hidden", !temEncomenda);
+    all(".summary-sinal").forEach((el) => el.classList.toggle("hidden", !temEncomenda));
+
+    const resumo = resumoAtual();
+    $("summary-subtotal").textContent = resumo.subtotalTexto;
+    $("summary-frete").textContent = resumo.freteTexto;
+    $("summary-total").textContent = resumo.totalTexto;
+    $("summary-sinal").textContent = resumo.sinalTexto;
+    $("summary-restante").textContent = resumo.restanteTexto;
   }
 
-  function atualizarResumoValores() {
-    const subtotal = Carrinho.obterSubtotal();
-    const cidade = entregaCidadeSelect ? entregaCidadeSelect.value : "Parnaíba";
-    const resumo = Regras.calcularResumo(subtotal, cidade);
-
-    if (summarySubtotal) summarySubtotal.textContent = resumo.subtotalTexto;
-    if (summaryFrete) summaryFrete.textContent = resumo.freteTexto;
-    if (summaryTotal) summaryTotal.textContent = resumo.totalTexto;
+  function irParaPasso(n) {
+    passo = n;
+    atualizarSacola();
+    drawer.querySelector(".drawer-body").scrollTop = 0;
   }
 
   function abrirSacola() {
-    if (!cartOverlay || !cartDrawer) return;
-    cartOverlay.classList.remove("hidden");
-    cartDrawer.classList.add("open");
-    cartDrawer.setAttribute("aria-hidden", "false");
+    focoAnterior = document.activeElement;
+    if (diaEscolhido && !dataValida()) diaEscolhido = "";
+    atualizarStatusLoja();
+    irParaPasso(1);
+    overlay.classList.remove("hidden");
+    drawer.removeAttribute("inert");
+    drawer.classList.add("open");
     document.body.style.overflow = "hidden";
+    $("close-cart-btn").focus({ preventScroll: true });
   }
 
   function fecharSacola() {
-    if (!cartOverlay || !cartDrawer) return;
-    cartOverlay.classList.add("hidden");
-    cartDrawer.classList.remove("open");
-    cartDrawer.setAttribute("aria-hidden", "true");
+    overlay.classList.add("hidden");
+    drawer.classList.remove("open");
+    drawer.setAttribute("inert", "");
     document.body.style.overflow = "";
+    if (focoAnterior && focoAnterior.isConnected) focoAnterior.focus({ preventScroll: true });
   }
 
-  if (headerCartBtn) headerCartBtn.addEventListener("click", abrirSacola);
-  if (openCartBarBtn) openCartBarBtn.addEventListener("click", abrirSacola);
-  if (closeCartBtn) closeCartBtn.addEventListener("click", fecharSacola);
-  if (emptyContinueBtn) emptyContinueBtn.addEventListener("click", fecharSacola);
-  if (cartOverlay) cartOverlay.addEventListener("click", fecharSacola);
-
+  $("header-cart-btn").addEventListener("click", abrirSacola);
+  $("open-cart-bar-btn").addEventListener("click", abrirSacola);
+  $("close-cart-btn").addEventListener("click", fecharSacola);
+  $("empty-continue-btn").addEventListener("click", fecharSacola);
+  overlay.addEventListener("click", fecharSacola);
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && cartDrawer && cartDrawer.classList.contains("open")) {
-      fecharSacola();
-    }
+    if (e.key === "Escape" && drawer.classList.contains("open")) fecharSacola();
   });
 
   document.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-action]");
     if (!btn) return;
-
-    const action = btn.dataset.action;
-    const id = btn.dataset.id;
-
+    const { action, id } = btn.dataset;
+    if (action !== "dec") {
+      atualizarStatusLoja();
+      if (!aberta) {
+        mostrarToast("Estamos fechados. Os pedidos voltam às 8h.");
+        return;
+      }
+    }
     if (action === "add") {
       Carrinho.adicionar(id);
-      renderizarCardapio();
-      atualizarInterfaceSacola();
-      pulsarContadorSacola();
       mostrarToast("Adicionado à sacola");
-    } else if (action === "inc") {
-      Carrinho.alterarQuantidade(id, 1);
-      renderizarCardapio();
-      atualizarInterfaceSacola();
-      pulsarContadorSacola();
-    } else if (action === "dec") {
-      Carrinho.alterarQuantidade(id, -1);
-      renderizarCardapio();
-      atualizarInterfaceSacola();
+    } else {
+      Carrinho.alterarQuantidade(id, action === "inc" ? 1 : -1);
     }
+    renderizarCardapio();
+    atualizarSacola();
   });
 
-  if (clearCartBtn) {
-    clearCartBtn.addEventListener("click", () => {
-      Carrinho.limpar();
-      renderizarCardapio();
-      atualizarInterfaceSacola();
-      mostrarToast("Sacola esvaziada");
-    });
-  }
+  $("clear-cart-btn").addEventListener("click", () => {
+    Carrinho.limpar();
+    renderizarCardapio();
+    atualizarSacola();
+    mostrarToast("Sacola esvaziada");
+  });
 
-  filterTabs.forEach((tab) => {
+  // Abas: uma seção por vez
+  all(".filter-tab").forEach((tab) => {
     tab.addEventListener("click", () => {
-      filterTabs.forEach((t) => t.classList.remove("active"));
-      tab.classList.add("active");
-
-      const filtro = tab.dataset.filter;
-      if (filtro === "todos") {
-        if (sectionProntaEntrega) sectionProntaEntrega.classList.remove("hidden");
-        if (sectionEncomenda) sectionEncomenda.classList.remove("hidden");
-      } else if (filtro === "pronta-entrega") {
-        if (sectionProntaEntrega) sectionProntaEntrega.classList.remove("hidden");
-        if (sectionEncomenda) sectionEncomenda.classList.add("hidden");
-      } else if (filtro === "encomenda") {
-        if (sectionProntaEntrega) sectionProntaEntrega.classList.add("hidden");
-        if (sectionEncomenda) sectionEncomenda.classList.remove("hidden");
-      }
-    });
-  });
-
-  if (entregaCidadeSelect) {
-    entregaCidadeSelect.addEventListener("change", () => {
-      const isOutra = entregaCidadeSelect.value === "Outra";
-      if (outraCidadeGroup) outraCidadeGroup.classList.toggle("hidden", !isOutra);
-      if (outraCidadeInput) outraCidadeInput.required = isOutra;
-      atualizarResumoValores();
-    });
-  }
-
-  paymentRadios.forEach((radio) => {
-    radio.addEventListener("change", () => {
-      const isDinheiro = radio.value === "Dinheiro" && radio.checked;
-      if (trocoSection) trocoSection.classList.toggle("hidden", !isDinheiro);
-      if (!isDinheiro && trocoValorInput) trocoValorInput.required = false;
-    });
-  });
-
-  trocoRadios.forEach((radio) => {
-    radio.addEventListener("change", () => {
-      const precisa = radio.value === "sim" && radio.checked;
-      if (trocoValorGroup) trocoValorGroup.classList.toggle("hidden", !precisa);
-      if (trocoValorInput) {
-        trocoValorInput.required = precisa;
-        if (precisa) trocoValorInput.focus();
-      }
-    });
-  });
-
-  if (checkoutForm) {
-    checkoutForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-
-      if (Carrinho.itens.length === 0) {
-        mostrarToast("Sua sacola está vazia");
-        return;
-      }
-
-      const nomeCliente = document.getElementById("cliente-nome")?.value || "";
-      const cidade = entregaCidadeSelect ? entregaCidadeSelect.value : "Parnaíba";
-      const outraCidade = outraCidadeInput ? outraCidadeInput.value : "";
-      const bairro = document.getElementById("entrega-bairro")?.value || "";
-      const numero = document.getElementById("entrega-numero")?.value || "";
-      const rua = document.getElementById("entrega-rua")?.value || "";
-      const referencia = document.getElementById("entrega-referencia")?.value || "";
-      const observacoes = document.getElementById("pedido-observacoes")?.value || "";
-      const lgpdConsent = document.getElementById("lgpd-consent");
-
-      if (!nomeCliente.trim()) {
-        mostrarToast("Informe seu nome para continuar");
-        document.getElementById("cliente-nome")?.focus();
-        return;
-      }
-
-      if (cidade === "Outra" && !outraCidade.trim()) {
-        mostrarToast("Informe a cidade de entrega");
-        if (outraCidadeInput) outraCidadeInput.focus();
-        return;
-      }
-
-      if (!bairro.trim() || !numero.trim() || !rua.trim()) {
-        mostrarToast("Preencha o endereço completo");
-        return;
-      }
-
-      if (lgpdConsent && !lgpdConsent.checked) {
-        mostrarToast("Confirme o envio dos dados para o WhatsApp");
-        lgpdConsent.focus();
-        return;
-      }
-
-      const formaPagamentoEl = document.querySelector(
-        'input[name="formaPagamento"]:checked'
-      );
-      const formaPagamento = formaPagamentoEl ? formaPagamentoEl.value : "Pix";
-
-      const precisaTrocoEl = document.querySelector(
-        'input[name="precisaTroco"]:checked'
-      );
-      const precisaTroco = precisaTrocoEl ? precisaTrocoEl.value : "nao";
-      const valorTroco = trocoValorInput ? trocoValorInput.value : "";
-
-      if (formaPagamento === "Dinheiro" && precisaTroco === "sim") {
-        const valorNumerico = parseFloat(String(valorTroco).replace(",", "."));
-        const subtotal = Carrinho.obterSubtotal();
-        const resumo = Regras.calcularResumo(subtotal, cidade);
-
-        if (isNaN(valorNumerico) || valorNumerico <= 0) {
-          mostrarToast("Informe o valor para o troco");
-          if (trocoValorInput) trocoValorInput.focus();
-          return;
-        }
-
-        if (cidade === "Parnaíba" && valorNumerico <= resumo.totalNumerico) {
-          mostrarToast(
-            `O troco deve ser maior que ${resumo.totalTexto}`
-          );
-          if (trocoValorInput) trocoValorInput.focus();
-          return;
-        }
-      }
-
-      const urlWhatsApp = Regras.gerarLinkWhatsApp({
-        itens: Carrinho.itens,
-        subtotal: Carrinho.obterSubtotal(),
-        cidade,
-        outraCidade,
-        bairro,
-        numero,
-        rua,
-        referencia,
-        nomeCliente,
-        formaPagamento,
-        precisaTroco,
-        valorTroco,
-        observacoes
+      all(".filter-tab").forEach((t) => {
+        t.classList.toggle("active", t === tab);
+        t.setAttribute("aria-pressed", String(t === tab));
       });
-
-      window.open(urlWhatsApp, "_blank", "noopener,noreferrer");
+      all("[data-section]").forEach((sec) => {
+        sec.classList.toggle("hidden", sec.dataset.section !== tab.dataset.filter);
+      });
+      const menu = $("cardapio");
+      const topo = menu.getBoundingClientRect().top + window.scrollY - document.querySelector(".topbar").offsetHeight;
+      if (window.scrollY > topo) window.scrollTo({ top: topo });
     });
+  });
+
+  all(".date-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      diaEscolhido = btn.dataset.day;
+      dataEncomenda = diaEscolhido === "outro" ? dataOutro.value : btn.dataset.iso;
+      atualizarDatas();
+    });
+  });
+  dataOutro.addEventListener("change", () => { dataEncomenda = dataOutro.value; });
+
+  function dataValida() {
+    if (!Carrinho.contemEncomenda()) return true;
+    return Boolean(dataEncomenda) && dataEncomenda > Regras.agoraNaLoja().data;
   }
+
+  $("next-btn").addEventListener("click", () => {
+    atualizarStatusLoja();
+    if (!aberta) return;
+    if (!dataValida()) {
+      mostrarToast("Escolha o dia da torta (a partir de amanhã)");
+      return;
+    }
+    irParaPasso(2);
+  });
+  $("back-btn").addEventListener("click", () => irParaPasso(1));
+
+  cidadeSelect.addEventListener("change", () => {
+    const outra = cidadeSelect.value === "Outra";
+    $("outra-cidade-group").classList.toggle("hidden", !outra);
+    atualizarSacola();
+  });
+
+  all('input[name="formaPagamento"]').forEach((radio) => {
+    radio.addEventListener("change", () => {
+      $("troco-section").classList.toggle("hidden", radio.value !== "Dinheiro");
+    });
+  });
+  all('input[name="precisaTroco"]').forEach((radio) => {
+    radio.addEventListener("change", () => {
+      const precisa = radio.value === "sim";
+      $("troco-valor-group").classList.toggle("hidden", !precisa);
+      if (precisa) trocoInput.focus();
+    });
+  });
+
+  function restaurarCliente() {
+    try {
+      const salvo = JSON.parse(localStorage.getItem(LOJA_CONFIG.clienteKey) || "{}");
+      camposCliente.forEach((id) => {
+        if (typeof salvo[id] === "string") $(id).value = salvo[id];
+      });
+    } catch {
+      // sem armazenamento, o cliente só digita de novo
+    }
+  }
+
+  function salvarCliente() {
+    try {
+      const dados = {};
+      camposCliente.forEach((id) => { dados[id] = $(id).value; });
+      localStorage.setItem(LOJA_CONFIG.clienteKey, JSON.stringify(dados));
+    } catch {
+      // idem
+    }
+  }
+
+  function avisar(mensagem, campo) {
+    mostrarToast(mensagem);
+    if (campo) $(campo).focus();
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (passo !== 2) {
+      $("next-btn").click();
+      return;
+    }
+    atualizarStatusLoja();
+    if (!aberta) return avisar("Estamos fechados. Os pedidos voltam às 8h.");
+    if (Carrinho.itens.length === 0) return avisar("Sua sacola está vazia");
+    if (!dataValida()) {
+      irParaPasso(1);
+      return avisar("Escolha o dia da torta (a partir de amanhã)");
+    }
+
+    const valor = (id) => $(id).value.trim();
+    const cidade = cidadeSelect.value;
+
+    if (!valor("cliente-nome")) return avisar("Informe seu nome", "cliente-nome");
+    if (cidade === "Outra" && !valor("entrega-outra-cidade")) return avisar("Informe a cidade", "entrega-outra-cidade");
+    if (!valor("entrega-rua")) return avisar("Informe a rua", "entrega-rua");
+    if (!valor("entrega-numero")) return avisar("Informe o número", "entrega-numero");
+    if (!valor("entrega-bairro")) return avisar("Informe o bairro", "entrega-bairro");
+
+    const formaPagamento = document.querySelector('input[name="formaPagamento"]:checked').value;
+    const precisaTroco = document.querySelector('input[name="precisaTroco"]:checked').value;
+    let valorTroco = "";
+
+    if (formaPagamento === "Dinheiro" && precisaTroco === "sim") {
+      const resumo = resumoAtual();
+      const numero = Regras.lerValor(trocoInput.value);
+      if (numero <= 0) return avisar("Informe o valor para o troco", "troco-valor");
+      if (numero <= resumo.restanteNumerico) {
+        return avisar(`O troco deve ser maior que ${resumo.restanteTexto}`, "troco-valor");
+      }
+      valorTroco = Regras.formatarMoeda(numero);
+    }
+
+    if (!$("lgpd-consent").checked) return avisar("Marque a caixa para enviar o pedido", "lgpd-consent");
+
+    salvarCliente();
+    const url = Regras.gerarLinkWhatsApp({
+      itens: Carrinho.itens,
+      subtotal: Carrinho.obterSubtotal(),
+      cidade,
+      outraCidade: outraCidadeInput.value,
+      bairro: valor("entrega-bairro"),
+      numero: valor("entrega-numero"),
+      rua: valor("entrega-rua"),
+      referencia: valor("entrega-referencia"),
+      observacoes: valor("pedido-observacoes"),
+      nomeCliente: valor("cliente-nome"),
+      formaPagamento,
+      precisaTroco,
+      valorTroco,
+      dataEncomenda
+    });
+    window.open(url, "_blank", "noopener,noreferrer");
+  });
 
   // Animação da colher cortando a fatia amarrada ao scroll
   const spoonEl = document.getElementById("spoonCut");
@@ -455,73 +406,20 @@ document.addEventListener("DOMContentLoaded", () => {
     btn.addEventListener("click", () => btn.closest("dialog")?.close());
   });
 });
-// Parallax sutil nos PNGs da Hero ao rolar
-const heroFloats = document.querySelectorAll('.hero-float');
-if (heroFloats.length && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  window.addEventListener('scroll', () => {
-    const y = window.scrollY;
-    if (y > 900) return; // só calcula enquanto a Hero está perto da tela
-    heroFloats.forEach((el, i) => {
-      const speed = (i + 1) * 0.08;
-      el.style.marginTop = `${-(y * speed)}px`;
-    });
-  }, { passive: true });
-}
-// Tela de loading — some quando tudo carregar
-const pudimLoader = document.getElementById("pudim-loader");
+// Tela de carregamento e parallax da hero
+window.addEventListener("DOMContentLoaded", () => {
+  const loader = document.getElementById("pudim-loader");
+  const esconder = () => loader && loader.classList.add("is-done");
+  if (document.readyState === "complete") esconder();
+  else window.addEventListener("load", () => setTimeout(esconder, 150));
+  setTimeout(esconder, 2000); // nunca deixa a tela travada
 
-function mostrarLoading() {
-  if (pudimLoader) pudimLoader.classList.remove("is-done");
-}
-
-function esconderLoading() {
-  if (pudimLoader) pudimLoader.classList.add("is-done");
-}
-
-window.addEventListener("load", () => {
-  setTimeout(esconderLoading, 450);
-});
-// ================= LOADER (COLHER NO PUDIM) + PARALLAX DA HERO =================
-window.addEventListener("DOMContentLoaded", function () {
-  var pudimLoader = document.getElementById("pudim-loader");
-
-  window.mostrarLoading = function () {
-    if (pudimLoader) pudimLoader.classList.remove("is-done");
-  };
-
-  window.esconderLoading = function () {
-    if (pudimLoader) pudimLoader.classList.add("is-done");
-  };
-
-  if (document.readyState === "complete") {
-    setTimeout(window.esconderLoading, 400);
-  } else {
-    window.addEventListener("load", function () {
-      setTimeout(window.esconderLoading, 450);
-    });
-  }
-
-  // Fallback de segurança: nunca deixa a tela travada no loading
-  setTimeout(window.esconderLoading, 2500);
-
-  // Parallax sutil nos PNGs da Hero ao rolar
-  var heroFloats = document.querySelectorAll(".hero-float");
-  if (
-    heroFloats.length &&
-    window.matchMedia &&
-    !window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  ) {
-    window.addEventListener(
-      "scroll",
-      function () {
-        var y = window.scrollY;
-        if (y > 900) return;
-        heroFloats.forEach(function (el, i) {
-          var speed = (i + 1) * 0.08;
-          el.style.marginTop = -(y * speed) + "px";
-        });
-      },
-      { passive: true }
-    );
+  const floats = document.querySelectorAll(".hero-float");
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    window.addEventListener("scroll", () => {
+      const y = window.scrollY;
+      if (y > 900) return;
+      floats.forEach((el, i) => { el.style.marginTop = `${-(y * (i + 1) * 0.08)}px`; });
+    }, { passive: true });
   }
 });

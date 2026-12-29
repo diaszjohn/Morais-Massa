@@ -9,64 +9,61 @@ const LOJA_CONFIG = Object.freeze({
   cidadePadrao: "Parnaíba",
   horaAbertura: 8,
   horaFechamento: 22,
+  fusoHorario: "America/Fortaleza",
+  sinalEncomenda: 0.5,
+  clienteKey: "morais_massa_cliente_v1",
   storageKey: "morais_massa_cart_v1"
 });
 
 const PRODUTOS = Object.freeze([
   {
-    id: "pudim-copo",
-    nome: "Pudim Clássico Premium no Copo",
-    categoria: "pronta-entrega",
-    badge: "Pronta-Entrega",
-    unidade: "Unidade • Copo",
-    preco: 15.00,
-    imagem: "img/pudim.jpg",
-    descricao: "Textura extremamente cremosa e aveludada, sem furinhos, finalizado com calda artesanal de caramelo âmbar brilhante."
-  },
-  {
     id: "cheesecake-morango",
-    nome: "Cheesecake Geleia de Morango",
+    nome: "Cheesecake de morango",
+    nomeCurto: "Morango",
+    secao: "cheesecake",
     categoria: "pronta-entrega",
-    badge: "Pronta-Entrega",
-    unidade: "Fatia Individual",
     preco: 17.00,
-    imagem: "img/cheesemorango.jpeg",
-    descricao: "Base crocante de biscoito amanteigado, creme suave de cream cheese e cobertura generosa de geleia artesanal de morangos frescos."
+    imagem: "img/cheesemorango.webp",
+    descricao: "Base de biscoito, creme de cream cheese e geleia de morango."
   },
   {
     id: "cheesecake-chocolate",
-    nome: "Cheesecake Chocolate Belga Amargo",
+    nome: "Cheesecake de chocolate",
+    nomeCurto: "Chocolate",
+    secao: "cheesecake",
     categoria: "pronta-entrega",
-    badge: "Pronta-Entrega",
-    unidade: "Fatia Individual",
     preco: 17.00,
-    imagem: "img/cheesechoc.jpeg",
-    descricao: "Combinação equilibrada entre a cremosidade do cheesecake tradicional e ganache intensa de chocolate belga meio amargo."
+    imagem: "img/cheesechoc.webp",
+    descricao: "Com ganache de chocolate meio amargo."
+  },
+  {
+    id: "pudim-copo",
+    nome: "Pudim no copo",
+    nomeCurto: "Pudim no copo",
+    secao: "pudim",
+    categoria: "pronta-entrega",
+    preco: 15.00,
+    imagem: "img/pudim.webp",
+    descricao: "Cremoso, sem furinho, com calda de caramelo."
   },
   {
     id: "torta-inteira-morango",
-    nome: "Torta Inteira — Geleia de Morango (14 Fatias)",
+    nome: "Torta inteira de morango",
+    nomeCurto: "Morango",
+    secao: "torta",
     categoria: "encomenda",
-    badge: "Encomenda • 1 dia",
-    unidade: "Inteira • 14 Fatias",
     preco: 210.00,
-    imagem: "img/cheesemorango.jpeg",
-    descricao: "Ideal para celebrações e eventos. Rende 14 fatias generosas. Pedido com 1 dia de antecedência e pagamento antecipado."
+    imagem: "img/cheesemorango.webp",
+    descricao: "Cheesecake inteiro com geleia de morango."
   },
   {
     id: "torta-inteira-chocolate",
-    nome: "Torta Inteira — Chocolate Belga Amargo (14 Fatias)",
+    nome: "Torta inteira de chocolate",
+    nomeCurto: "Chocolate",
+    secao: "torta",
     categoria: "encomenda",
-    badge: "Encomenda • 1 dia",
-    unidade: "Inteira • 14 Fatias",
     preco: 210.00,
-    imagem: "img/cheesechoc.jpeg",
-    descricao: "Nossa receita assinatura de chocolate belga amargo em tamanho inteiro (14 fatias). Pedido com 1 dia de antecedência e pagamento antecipado."
+    imagem: "img/cheesechoc.webp",
+    descricao: "Cheesecake inteiro com ganache."
   }
 ]);
-
-function tentarProximoCaminhoImagem(imgEl) {
-  if (!imgEl || imgEl.dataset.fallbackDone) return;
-  imgEl.dataset.fallbackDone = "1";
-  imgEl.src = "img/moraismassa.png";
-}

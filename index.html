@@ -22,7 +22,9 @@
     property="og:description"
     content="Cheesecake de fatia alta, pudim no copo e tortas inteiras. Delivery em Parnaíba-PI e região."
   />
-  <meta property="og:image" content="img/moraismassa.png" />
+  <meta property="og:image" content="https://diaszjohn.github.io/Morais-Massa/img/og.jpg" />
+  <meta property="og:url" content="https://diaszjohn.github.io/Morais-Massa/" />
+  <meta name="twitter:card" content="summary_large_image" />
 
   <link rel="icon" type="image/png" href="img/moraismassa.png" />
   <link rel="apple-touch-icon" href="img/moraismassa.png" />
@@ -34,12 +36,8 @@
     rel="stylesheet"
   />
 
-  <link rel="stylesheet" href="css/style.css?v=2" />
+  <link rel="stylesheet" href="css/style.css?v=4" />
 
-  <!-- Preload dos 3 PNGs da Hero para carregamento imediato -->
-  <link rel="preload" as="image" href="img/hero-pudim-top.png" />
-  <link rel="preload" as="image" href="img/hero-cheesecake-morango-top.png" />
-  <link rel="preload" as="image" href="img/hero-cheesecake-chocolate-top.png" />
 </head>
 <body>
   <!-- TELA DE LOADING — COLHER NO PUDIM -->
@@ -54,7 +52,7 @@
         <ellipse cx="98" cy="68" rx="14" ry="7" transform="rotate(-38 98 68)" fill="#d99b52" stroke="#140d07" stroke-width="1.2" />
       </g>
     </svg>
-    <span class="loader-text">Preparando a calda…</span>
+    <span class="loader-text">Carregando</span>
   </div>
 
   <!-- TOPBAR -->
@@ -65,11 +63,10 @@
           src="img/moraismassa.png"
           alt="Morais & Massa Torteria"
           class="brand-mini-logo"
-          onerror="tentarProximoCaminhoImagem(this)"
         />
         <span id="store-status-badge" class="status-line">
           <span class="status-dot" aria-hidden="true"></span>
-          <span id="store-status-text">Aberto agora · 08h às 22h</span>
+          <span id="store-status-text">Aberto até 22h</span>
         </span>
       </a>
 
@@ -90,19 +87,19 @@
     <div class="container hero-inner">
       <h1 class="hero-wordmark">Cheesecake e pudim em Parnaíba.</h1>
       <p class="hero-sub">
-        Fatias, copos e tortas inteiras de 14 fatias. Só delivery.
+        Delivery de fatia, copo e torta inteira.
       </p>
-      <a href="#cardapio" class="hero-cta-stamp">Pedir pronta-entrega</a>
+      <a href="#cardapio" class="hero-cta-stamp">Ver cardápio</a>
 
       <div class="hero-meta-strip">
-        <span>Taxa fixa Parnaíba: <strong class="tabular">R$ 7,00</strong></span>
+        <span>Entrega em Parnaíba: <strong class="tabular">R$ 7</strong></span>
         <span>Outras cidades: <strong>a consultar</strong></span>
-        <span>Encomendas: <strong>1 dia de antecedência</strong></span>
       </div>
 
       <!-- PNGs vistos de cima (somente na tela inicial) -->
       <img
-        src="img/hero-pudim-top.png"
+        src="img/hero-pudim-top.webp"
+        width="520" height="520"
         alt=""
         class="hero-float hero-float--left"
         fetchpriority="high"
@@ -110,7 +107,8 @@
         aria-hidden="true"
       />
       <img
-        src="img/hero-cheesecake-morango-top.png"
+        src="img/hero-cheesecake-morango-top.webp"
+        width="520" height="520"
         alt=""
         class="hero-float hero-float--right"
         fetchpriority="high"
@@ -118,7 +116,8 @@
         aria-hidden="true"
       />
       <img
-        src="img/hero-cheesecake-chocolate-top.png"
+        src="img/hero-cheesecake-chocolate-top.webp"
+        width="520" height="520"
         alt=""
         class="hero-float hero-float--bottom"
         fetchpriority="high"
@@ -128,26 +127,22 @@
     </div>
   </section>
 
-  <!-- FAIXA CREME DO CARDÁPIO (ESTILO COURANTE) -->
+  <!-- CARDÁPIO POR SEÇÕES -->
   <div id="cardapio" class="menu-band">
-    <nav class="category-nav" aria-label="Categorias do cardápio">
-      <div class="container category-nav-inner">
-        <button type="button" class="filter-tab active" data-filter="todos">Todos os sabores</button>
-        <button type="button" class="filter-tab" data-filter="pronta-entrega">Pronta-entrega</button>
-        <button type="button" class="filter-tab" data-filter="encomenda">Tortas inteiras</button>
+    <div class="category-nav">
+      <div class="container category-nav-inner" role="group" aria-label="Categorias do cardápio">
+        <button type="button" class="filter-tab active" data-filter="cheesecake" aria-pressed="true">Cheesecake</button>
+        <button type="button" class="filter-tab" data-filter="pudim" aria-pressed="false">Pudim</button>
+        <button type="button" class="filter-tab" data-filter="torta" aria-pressed="false">Torta inteira</button>
       </div>
-    </nav>
+    </div>
 
     <main class="container main-content">
-      <section id="section-pronta-entrega" class="menu-section" data-category="pronta-entrega">
-        <div class="section-header section-header--with-art">
-          <div>
-            <h2 class="section-title">Pronta-entrega</h2>
-            <p class="section-subtitle">
-              Fatias e copos frescos, prontos para envio no horário de funcionamento.
-            </p>
-          </div>
+      <p id="closed-banner" class="closed-banner hidden">Estamos fechados. Os pedidos voltam às 8h.</p>
 
+      <section class="menu-section" data-section="cheesecake">
+        <div class="section-header section-header--with-art">
+          <h2 class="section-title">Cheesecake em fatia</h2>
           <div class="spoon-cut-wrap" id="spoonCut" aria-hidden="true">
             <svg viewBox="0 0 180 120" class="spoon-svg" fill="none">
               <ellipse cx="90" cy="96" rx="68" ry="11" stroke="rgba(18,13,10,0.22)" stroke-width="1.4" />
@@ -164,31 +159,25 @@
             </svg>
           </div>
         </div>
-
-        <div id="grid-pronta-entrega" class="products-grid"></div>
+        <div class="products-grid" data-grid="cheesecake"></div>
       </section>
 
-      <section id="section-encomenda" class="menu-section" data-category="encomenda">
+      <section class="menu-section hidden" data-section="pudim">
         <div class="section-header">
-          <h2 class="section-title">Tortas inteiras (sob encomenda)</h2>
-          <p class="section-subtitle">
-            Rendimento de <strong>14 fatias</strong> · Pedido com <strong>1 dia de antecedência</strong> e pagamento antecipado.
-          </p>
+          <h2 class="section-title">Pudim</h2>
         </div>
-        <div id="grid-encomenda" class="products-grid"></div>
+        <div class="products-grid" data-grid="pudim"></div>
+      </section>
+
+      <section class="menu-section hidden" data-section="torta">
+        <div class="section-header">
+          <h2 class="section-title">Torta inteira</h2>
+        </div>
+        <p class="section-note">14 fatias. Peça até um dia antes, com 50% de sinal.</p>
+        <div class="products-grid" data-grid="torta"></div>
       </section>
     </main>
   </div>
-
-  <!-- FAIXA DE FRASE / RESPIRO -->
-  <section class="quote-band">
-    <div class="container quote-inner">
-      <p class="quote-text">
-        “Feito em pequena escala, com calda escura de verdade e sem atalho na receita.”
-      </p>
-      <span class="quote-author">Morais &amp; Massa · Parnaíba - PI</span>
-    </div>
-  </section>
 
   <!-- RODAPÉ COM MARCA GIGANTE (ESTILO COURANTE) -->
   <footer class="footer">
@@ -205,8 +194,8 @@
         </div>
         <div class="footer-col">
           <span class="footer-label">Entrega</span>
-          <span class="footer-text">Exclusivo delivery · Parnaíba e região</span>
-          <span class="footer-text">Atendimento: 08h às 22h</span>
+          <span class="footer-text">Só delivery · Parnaíba e região</span>
+          <span class="footer-text">Pedidos das 8h às 22h</span>
         </div>
         <div class="footer-col">
           <span class="footer-label">Informações</span>
@@ -233,11 +222,11 @@
   <!-- OVERLAY E DRAWER DA SACOLA -->
   <div id="cart-overlay" class="cart-overlay hidden"></div>
 
-  <aside id="cart-drawer" class="cart-drawer" aria-hidden="true" aria-label="Sacola e Finalização de Pedido">
+  <aside id="cart-drawer" class="cart-drawer" aria-label="Sacola e finalização do pedido" inert>
     <div class="drawer-header">
       <div>
         <h2 class="drawer-title">Sua sacola</h2>
-        <span class="drawer-subtitle">Exclusivo delivery · Morais &amp; Massa</span>
+        <span class="drawer-subtitle">Só delivery</span>
       </div>
       <button type="button" id="close-cart-btn" class="close-drawer-btn" aria-label="Fechar sacola">✕</button>
     </div>
@@ -245,26 +234,37 @@
     <div class="drawer-body">
       <div id="cart-empty-state" class="cart-empty-state">
         <h3>Sua sacola está vazia</h3>
-        <p>Escolha suas sobremesas no cardápio para montar seu pedido.</p>
-        <button type="button" id="empty-continue-btn" class="btn-ghost-dark">Explorar cardápio</button>
+        <p>Escolha no cardápio para montar o pedido.</p>
+        <button type="button" id="empty-continue-btn" class="btn-ghost-dark">Ver cardápio</button>
       </div>
 
       <div id="cart-filled-state" class="hidden">
-        <div class="cart-items-header">
-          <span id="drawer-items-summary">Itens selecionados</span>
-          <button type="button" id="clear-cart-btn" class="text-danger-btn">Limpar sacola</button>
-        </div>
+        <p id="closed-cart" class="closed-banner hidden">Estamos fechados. Os pedidos voltam às 8h.</p>
 
-        <div id="cart-items-list" class="cart-items-list"></div>
+        <!-- PASSO 1: ITENS -->
+        <div id="step-items">
+          <div class="cart-items-header">
+            <span>Seu pedido</span>
+            <button type="button" id="clear-cart-btn" class="text-danger-btn">Limpar sacola</button>
+          </div>
 
-        <div id="encomenda-warning-box" class="alert-box-gold hidden">
-          <strong>Item sob encomenda na sacola</strong>
-          <span>
-            Tortas inteiras (14 fatias) exigem pedido com <strong>1 dia de antecedência</strong> e <strong>pagamento antecipado</strong>.
-          </span>
+          <div id="cart-items-list" class="cart-items-list"></div>
+
+          <fieldset id="date-box" class="date-box hidden">
+            <legend>Para quando é a torta?</legend>
+            <div class="date-options">
+              <button type="button" class="date-btn" data-day="1" aria-pressed="false"></button>
+              <button type="button" class="date-btn" data-day="2" aria-pressed="false"></button>
+              <button type="button" class="date-btn" data-day="outro" aria-pressed="false">Outro dia</button>
+            </div>
+            <input type="date" id="data-outro" class="hidden" aria-label="Data da torta" />
+          </fieldset>
         </div>
 
         <form id="checkout-form" novalidate>
+          <!-- PASSO 2: ENTREGA -->
+          <div id="step-delivery" class="hidden">
+            <button type="button" id="back-btn" class="back-btn">← Voltar para os itens</button>
           <h3 class="form-section-title">Dados para entrega</h3>
 
           <div class="form-group">
@@ -311,7 +311,8 @@
             <input type="text" id="pedido-observacoes" maxlength="150" placeholder="Ex: Sem talheres descartáveis" />
           </div>
 
-          <h3 class="form-section-title">Forma de pagamento</h3>
+          <h3 id="payment-title" class="form-section-title">Forma de pagamento</h3>
+          <p id="sinal-note" class="sinal-note hidden">O sinal é no Pix, combinado pelo WhatsApp.</p>
 
           <div class="payment-options">
             <label class="payment-option">
@@ -344,35 +345,31 @@
                 <span>Sim, preciso</span>
               </label>
             </div>
-            <div id="troco-valor-group" class="form-group hidden" style="margin-top: 10px; margin-bottom: 0;">
+            <div id="troco-valor-group" class="form-group hidden">
               <label for="troco-valor">Troco para quanto? *</label>
               <input type="text" id="troco-valor" inputmode="decimal" maxlength="30" placeholder="Ex: 50 ou 100" />
             </div>
           </div>
 
-          <div class="order-summary">
-            <div class="summary-row">
-              <span>Subtotal</span>
-              <span id="summary-subtotal" class="tabular">R$ 0,00</span>
-            </div>
-            <div class="summary-row">
-              <span>Taxa de entrega</span>
-              <span id="summary-frete" class="tabular">R$ 7,00</span>
-            </div>
-            <div class="summary-row summary-total">
-              <strong>Total</strong>
-              <strong id="summary-total" class="tabular">R$ 0,00</strong>
-            </div>
           </div>
 
-          <label class="lgpd-check">
-            <input type="checkbox" id="lgpd-consent" checked required />
-            <span>Concordo em enviar estes dados pelo WhatsApp apenas para atendimento deste pedido.</span>
-          </label>
+          <div class="order-summary">
+            <div class="summary-row"><span>Itens</span><span id="summary-subtotal" class="tabular"></span></div>
+            <div class="summary-row"><span>Entrega</span><span id="summary-frete" class="tabular"></span></div>
+            <div class="summary-row summary-total"><strong>Total</strong><strong id="summary-total" class="tabular"></strong></div>
+            <div class="summary-row summary-sinal hidden"><strong>Sinal no Pix (50% da torta)</strong><strong id="summary-sinal" class="tabular"></strong></div>
+            <div class="summary-row summary-sinal hidden"><span>Na entrega</span><span id="summary-restante" class="tabular"></span></div>
+          </div>
 
-          <button type="submit" class="btn-gold btn-full">
-            Finalizar pedido no WhatsApp
-          </button>
+          <button type="button" id="next-btn" class="btn-gold btn-full">Continuar para a entrega</button>
+
+          <div id="send-area" class="hidden">
+            <label class="lgpd-check">
+              <input type="checkbox" id="lgpd-consent" />
+              <span>Concordo em enviar estes dados pelo WhatsApp para este pedido.</span>
+            </label>
+            <button type="submit" id="send-btn" class="btn-gold btn-full">Enviar pedido no WhatsApp</button>
+          </div>
         </form>
       </div>
     </div>
@@ -381,21 +378,21 @@
   <!-- MODAIS LEGAIS -->
   <dialog id="privacy-modal" class="legal-modal">
     <h3>Política de Privacidade</h3>
-    <p>Não armazenamos seus dados em servidores externos. Nome, endereço e itens ficam apenas no seu navegador e são enviados diretamente para o WhatsApp da Morais &amp; Massa Torteria para entrega do pedido.</p>
+    <p>Não armazenamos seus dados em servidores externos. Nome, endereço e itens ficam apenas no seu navegador e são enviados direto para o WhatsApp da Morais &amp; Massa Torteria. Nome e endereço ficam salvos neste aparelho para o próximo pedido.</p>
     <button type="button" class="btn-gold" data-close-modal>Fechar</button>
   </dialog>
 
   <dialog id="terms-modal" class="legal-modal">
     <h3>Regras de Encomenda</h3>
-    <p>Tortas inteiras (14 fatias) exigem pedido com pelo menos 1 dia de antecedência e pagamento antecipado via Pix ou cartão para confirmação na agenda.</p>
+    <p>Tortas inteiras (14 fatias) precisam ser pedidas até um dia antes. O sinal é de 50% da torta, no Pix, e o restante é pago na entrega.</p>
     <button type="button" class="btn-gold" data-close-modal>Fechar</button>
   </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/dados.js"></script>
-  <script src="js/carrinho.js"></script>
-  <script src="js/regras.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/dados.js?v=3"></script>
+  <script src="js/carrinho.js?v=3"></script>
+  <script src="js/regras.js?v=3"></script>
+  <script src="js/app.js?v=3"></script>
 </body>
 </html>

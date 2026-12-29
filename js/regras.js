@@ -19,27 +19,64 @@ const Regras = (() => {
       .slice(0, maxLen);
   }
 
+  // Data e hora sempre no fuso da loja, mesmo se o aparelho estiver em outro
+  function agoraNaLoja() {
+    const partes = new Intl.DateTimeFormat("en-CA", {
+      timeZone: LOJA_CONFIG.fusoHorario,
+      year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23"
+    }).formatToParts(new Date());
+    const p = {};
+    partes.forEach((x) => { p[x.type] = x.value; });
+    return { hora: Number(p.hour), data: `${p.year}-${p.month}-${p.day}` };
+  }
+
+  function somarDias(dataIso, dias) {
+    const d = new Date(`${dataIso}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + dias);
+    return d.toISOString().slice(0, 10);
+  }
+
+  function formatarData(dataIso) {
+    const d = new Date(`${dataIso}T12:00:00Z`);
+    const dia = d.toLocaleDateString("pt-BR", { weekday: "short", timeZone: "UTC" }).replace(".", "");
+    return `${dia}, ${dataIso.slice(8, 10)}/${dataIso.slice(5, 7)}`;
+  }
+
+  // Aceita "300", "R$ 300", "300,50" e "1.000"
+  function lerValor(texto) {
+    let t = String(texto).replace(/[^\d.,]/g, "");
+    if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
+    else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
+    return Number(t) || 0;
+  }
+
   function verificarStatusLoja() {
-    const hora = new Date().getHours();
+    const { hora } = agoraNaLoja();
     const aberta = hora >= LOJA_CONFIG.horaAbertura && hora < LOJA_CONFIG.horaFechamento;
     return {
       aberta,
-      texto: aberta ? "Aberto agora • 08h às 22h" : "Fechado agora • Abre às 08h"
+      texto: aberta
+        ? `Aberto até ${LOJA_CONFIG.horaFechamento}h`
+        : `Fechado · abre às ${LOJA_CONFIG.horaAbertura}h`
     };
   }
 
-  function calcularResumo(subtotal, cidade) {
+  function calcularResumo(subtotal, cidade, subtotalEncomenda = 0) {
     const isParnaiba = cidade === LOJA_CONFIG.cidadePadrao;
     const frete = isParnaiba ? LOJA_CONFIG.taxaParnaiba : 0;
     const total = subtotal + frete;
+    const sinal = subtotalEncomenda * LOJA_CONFIG.sinalEncomenda;
+    const restante = total - sinal;
+    const comFrete = (v) => (isParnaiba ? formatarMoeda(v) : `${formatarMoeda(v)} + frete`);
 
     return {
-      subtotalNumerico: subtotal,
       subtotalTexto: formatarMoeda(subtotal),
-      freteNumerico: frete,
-      freteTexto: isParnaiba ? formatarMoeda(LOJA_CONFIG.taxaParnaiba) : "A consultar",
-      totalNumerico: total,
-      totalTexto: isParnaiba ? formatarMoeda(total) : `${formatarMoeda(subtotal)} + frete`
+      freteTexto: isParnaiba ? formatarMoeda(frete) : "A consultar",
+      totalTexto: comFrete(total),
+      sinalNumerico: sinal,
+      sinalTexto: formatarMoeda(sinal),
+      restanteNumerico: restante,
+      restanteTexto: comFrete(restante)
     };
   }
 
@@ -57,11 +94,15 @@ const Regras = (() => {
       formaPagamento,
       precisaTroco,
       valorTroco,
-      observacoes
+      observacoes,
+      dataEncomenda
     } = dados;
 
     const cidadeFinal = cidade === "Outra" ? sanitizarTexto(outraCidade, 50) : cidade;
-    const resumo = calcularResumo(subtotal, cidade);
+    const subtotalEncomenda = itens
+      .filter((i) => i.categoria === "encomenda")
+      .reduce((acc, i) => acc + i.preco * i.qtd, 0);
+    const resumo = calcularResumo(subtotal, cidade, subtotalEncomenda);
 
     const itensLinhas = itens
       .map((item) => {
@@ -79,10 +120,7 @@ const Regras = (() => {
       }
     }
 
-    const temEncomenda = itens.some((i) => i.categoria === "encomenda");
-    const avisoEncomenda = temEncomenda
-      ? "\n\n⚠️ *Pedido contém item sob encomenda (1 dia de antecedência e pagamento antecipado).*"
-      : "";
+    const temEncomenda = subtotalEncomenda > 0;
 
     const mensagem = [
       "🍰 *NOVO PEDIDO — MORAIS & MASSA TORTERIA*",
@@ -94,6 +132,9 @@ const Regras = (() => {
       `• Subtotal: ${resumo.subtotalTexto}`,
       `• Entrega (${cidadeFinal}): ${resumo.freteTexto}`,
       `• *Total: ${resumo.totalTexto}*`,
+      temEncomenda ? `• Torta para: *${formatarData(dataEncomenda)}*` : null,
+      temEncomenda ? `• Sinal no Pix (50% da torta): *${resumo.sinalTexto}*` : null,
+      temEncomenda ? `• Na entrega: ${resumo.restanteTexto}` : null,
       "",
       "*Dados para Delivery:*",
       `• Cliente: ${sanitizarTexto(nomeCliente, 80)}`,
@@ -103,8 +144,7 @@ const Regras = (() => {
       observacoes ? `• Observações do pedido: ${sanitizarTexto(observacoes, 150)}` : null,
       "",
       "*Pagamento:*",
-      `• Forma: ${formaPagamento}${trocoLinha}`,
-      avisoEncomenda
+      `• ${temEncomenda ? "Restante na entrega" : "Forma"}: ${formaPagamento}${trocoLinha}`
     ]
       .filter((l) => l !== null)
       .join("\n");
@@ -117,6 +157,10 @@ const Regras = (() => {
     sanitizarTexto,
     verificarStatusLoja,
     calcularResumo,
-    gerarLinkWhatsApp
+    gerarLinkWhatsApp,
+    agoraNaLoja,
+    somarDias,
+    formatarData,
+    lerValor
   };
 })();
